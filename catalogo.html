@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Nome Società | Il Ritmo dell'Estate - Luglio 2026</title>
 <meta name="robots" content="noindex, nofollow">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Catalogo Estate 2026 · Nome Società">
+<meta property="og:description" content="Sfoglia le promozioni di luglio, scopri i prezzi e manda la tua lista in un tap.">
+<meta property="og:image" content="https://marcotene.github.io/catalogo-bevande/og-image.jpg">
+<meta property="og:url" content="https://marcotene.github.io/catalogo-bevande/catalogo.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Catalogo Estate 2026 · Nome Società">
+<meta name="twitter:description" content="Sfoglia le promozioni di luglio, scopri i prezzi e manda la tua lista in un tap.">
+<meta name="twitter:image" content="https://marcotene.github.io/catalogo-bevande/og-image.jpg">
 <style>
   :root{
     --teal:#0b4747;
@@ -664,14 +673,37 @@ function getExtraLines(){
     .filter(l => l.length > 0);
 }
 
-/* INVIO WHATSAPP */
-function getRepNumber(){
+/* AGENTI - lookup mascherato: l'URL porta solo un codice (?agente=marco),
+   numero e nome reali restano qui, non visibili nel link condiviso.
+   Aggiungi qui un rappresentante alla volta. */
+const AGENTI = {
+  marco: { nome: 'Marco', numero: '393922439383' },
+};
+
+function getRepInfo(){
   const params = new URLSearchParams(window.location.search);
-  return params.get('rep');
+  const codice = params.get('agente');
+  if(codice && AGENTI[codice]){
+    return AGENTI[codice];
+  }
+  // fallback retrocompatibile per vecchi link ?rep=...&repname=...
+  const rep = params.get('rep');
+  const repname = params.get('repname');
+  if(rep){
+    return { nome: repname || null, numero: rep };
+  }
+  return null;
 }
-const repNumber = getRepNumber();
+const repInfo = getRepInfo();
+const repNumber = repInfo ? repInfo.numero : null;
+const repName = repInfo ? repInfo.nome : null;
+
+document.getElementById('sendBtn').textContent = repName
+  ? `📲 Invia lista a ${repName}`
+  : '📲 Invia lista al rappresentante';
+
 document.getElementById('repNote').textContent = repNumber
-  ? 'La lista verr\u00e0 inviata al tuo rappresentante.'
+  ? (repName ? `La lista verr\u00e0 inviata a ${repName}.` : 'La lista verr\u00e0 inviata al tuo rappresentante.')
   : 'Scegli il contatto WhatsApp a cui inviare la lista.';
 
 document.getElementById('sendBtn').addEventListener('click', ()=>{
@@ -693,7 +725,7 @@ document.getElementById('sendBtn').addEventListener('click', ()=>{
   const encoded = encodeURIComponent(msg);
   const url = repNumber ? `https://wa.me/${repNumber}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
 
-  trackEvent('lista_inviata', { numero_articoli: ids.length, rep: repNumber || 'nessuno', data_ordine: dateInput.value, note_extra: extraLines.length });
+  trackEvent('lista_inviata', { numero_articoli: ids.length, rep: repNumber || 'nessuno', repname: repName || 'nessuno', data_ordine: dateInput.value, note_extra: extraLines.length });
   window.open(url, '_blank');
 
   // svuota il carrello e le note dopo l'invio
